@@ -22,7 +22,8 @@
     "db:migrate": "prisma migrate deploy",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "format": "prettier --write client server shared scripts tests docs *.ts *.json *.js *.md *.yaml",
-    "format:check": "prettier --check client server shared scripts tests"
+    "format:check": "prettier --check client server shared scripts tests",
+    "smoke:production": "tsx scripts/smoke-production.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

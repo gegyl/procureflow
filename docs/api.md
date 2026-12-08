@@ -1,6 +1,6 @@
 # API guide
 
-All business routes use `/api/v1`, JSON, the opaque session cookie and the configured application Origin. Mutations additionally require `X-CSRF-Token`. Obtain the token from `/demo/start` or `GET /session`. Business POST commands also require `Idempotency-Key`, a unique bounded string per logical command. Unknown write fields are rejected.
+All business routes use `/api/v1`, JSON, the opaque session cookie and the configured application Origin. Mutations additionally require `X-CSRF-Token` and `X-Workspace-Generation` from the session response. Reset increments the generation; refresh the session before issuing new commands after a reset. Obtain the token from `/demo/start` or `GET /session`. Business POST commands also require `Idempotency-Key`, a unique bounded string per logical command. Unknown write fields are rejected.
 
 | Method and route                  | Behavior                                                                                 |
 | --------------------------------- | ---------------------------------------------------------------------------------------- |

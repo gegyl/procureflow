@@ -45,10 +45,14 @@ Member/request and member/event relationships include workspace identity in fore
 4. For a new command, verify state and expected version, conditionally update and append activity.
 5. Save the result for safe replay and commit all changes together.
 
-A same-key/same-input replay returns the saved result even if the request has advanced. A changed payload, including a different resource ID, is a conflict. Replays still require the same authorized actor and visible resource. A subsequent GET returns the current state. Reset holds the same workspace lock, removes old requests and replay records, then seeds fresh IDs atomically.
+A same-key/same-input replay returns the saved result even if the request has advanced. A changed payload, including a different resource ID, is a conflict. Replays still require the same authorized actor and visible resource. A subsequent GET returns the current state. Reset holds the same workspace lock, removes old requests and replay records, then increments a workspace generation and seeds fresh IDs atomically. Each mutation carries its prepared generation; the transaction checks it under the same lock and rejects stale creates as well as old-resource commands.
 
 The request version protects against a stale UI; the workspace lock protects reset, number allocation, capacity and concurrent key creation. A lock is intentionally scoped to one visitor, not the entire database. A higher-throughput service should replace this coarse lock with operation-level locking, database sequences and narrower contention boundaries.
 
 ## Runtime
 
 Development starts a real native PostgreSQL cluster inside `.data/dev`; integration tests use `.data/test`. Production uses an externally supplied PostgreSQL URL. Migration SQL is committed under `prisma/migrations`. The application periodically deletes expired workspaces and idempotency records. Its role simulator is intentionally unsuitable as a production identity provider.
+
+## Browser response ordering
+
+Navigation, actor changes and reset invalidate the current view generation. Each read also has a load generation. A response can update records, errors or loading state only if both still match; mutation results have the same current-view guard. Role-scoped caches are cleared when accepting a new session. A controlled Playwright test delays an older detail response until after a new request is visible and proves it cannot replace that view.

@@ -9,16 +9,19 @@ export class ApiError extends Error {
   }
 }
 let csrfToken = "";
+let generation = 0;
 const pendingKeys = new Map<string, string>();
-export function setCsrf(token: string) {
+export function setCsrf(token: string, nextGeneration = 0) {
+  if (csrfToken !== token || generation !== nextGeneration) pendingKeys.clear();
   csrfToken = token;
+  generation = nextGeneration;
 }
 export async function api<T>(
   path: string,
   body?: unknown,
   method = body === undefined ? "GET" : "POST",
 ): Promise<T> {
-  const signature = `${method}:${path}:${JSON.stringify(body)}`;
+  const signature = `${generation}:${method}:${path}:${JSON.stringify(body)}`;
   const key = pendingKeys.get(signature) ?? crypto.randomUUID();
   if (method !== "GET") pendingKeys.set(signature, key);
   let response: Response;
@@ -29,7 +32,11 @@ export async function api<T>(
       headers: {
         "Content-Type": "application/json",
         ...(method !== "GET"
-          ? { "X-CSRF-Token": csrfToken, "Idempotency-Key": key }
+          ? {
+              "X-CSRF-Token": csrfToken,
+              "Idempotency-Key": key,
+              "X-Workspace-Generation": String(generation),
+            }
           : {}),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),

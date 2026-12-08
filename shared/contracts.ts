@@ -11,6 +11,7 @@ export type Role = (typeof roles)[number];
 export type Status = (typeof statuses)[number];
 export type Action = "submit" | "approve" | "reject" | "receive";
 export interface Actor {
+  generation: number;
   id: string;
   workspaceId: string;
   role: Role;
@@ -71,6 +72,7 @@ export interface RequestDTO {
   }[];
 }
 export interface SessionDTO {
+  generation: number;
   actor: Actor;
   csrfToken: string;
   expiresAt: string;

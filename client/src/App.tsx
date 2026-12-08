@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -50,12 +50,34 @@ export default function App() {
       "guide" | "reset" | "submit" | "receive" | "reject" | null
     >(null),
     [reason, setReason] = useState("");
+  const viewEpoch = useRef(0);
+  const loadEpoch = useRef(0);
+  const routeRef = useRef(route);
+  const viewIdentity = `${route}|${session?.workspaceId}|${session?.actor.id}|${session?.generation}|${search}|${status}|${page}`;
+  const identityRef = useRef(viewIdentity);
+  if (identityRef.current !== viewIdentity) {
+    identityRef.current = viewIdentity;
+    viewEpoch.current++;
+    loadEpoch.current++;
+  }
   const nav = useCallback((path: string) => {
-    location.hash = path;
-    setRoute(path);
+    if (routeRef.current !== path) {
+      viewEpoch.current++;
+      loadEpoch.current++;
+      routeRef.current = path;
+      setDetail(null);
+      setModal(null);
+      setError("");
+      location.hash = path;
+      setRoute(path);
+    }
   }, []);
   const acceptSession = (s: SessionDTO) => {
-    setCsrf(s.csrfToken);
+    viewEpoch.current++;
+    loadEpoch.current++;
+    setCsrf(s.csrfToken, s.generation);
+    setDetail(null);
+    setList(null);
     setSession(s);
   };
   const report = useCallback((e: unknown) => {
@@ -65,12 +87,16 @@ export default function App() {
         : "Something went wrong. Please try again.",
     );
     if (e instanceof ApiError && e.status === 401) {
+      viewEpoch.current++;
+      loadEpoch.current++;
       setSession(null);
+      setDetail(null);
+      setList(null);
       setCsrf("");
     }
   }, []);
   useEffect(() => {
-    const update = () => setRoute(location.hash.slice(1) || "/");
+    const update = () => nav(location.hash.slice(1) || "/");
     window.addEventListener("hashchange", update);
     api<SessionDTO>("/session")
       .then(acceptSession)
@@ -79,12 +105,16 @@ export default function App() {
       })
       .finally(() => setInitializing(false));
     return () => window.removeEventListener("hashchange", update);
-  }, [report]);
+  }, [report, nav]);
   const isDetail = route.startsWith("/requests/") && route !== "/requests/new";
   const editing = isDetail && route.endsWith("/edit");
   const id = isDetail ? route.split("/")[2] : null;
   const refresh = useCallback(async () => {
     if (!session) return;
+    const epoch = ++loadEpoch.current,
+      scope = viewEpoch.current;
+    const current = () =>
+      loadEpoch.current === epoch && viewEpoch.current === scope;
     setLoading(true);
     try {
       const params = new URLSearchParams({
@@ -92,11 +122,15 @@ export default function App() {
         page: String(route === "/requests" ? page : 1),
       });
       if (route === "/requests" && status) params.set("status", status);
-      setList(await api<ListDTO>(`/requests?${params}`));
+      const result = await api<ListDTO>(`/requests?${params}`);
+      if (!current()) return;
+      setList(result);
       if (id) {
         try {
-          setDetail(await api<RequestDTO>(`/requests/${id}`));
+          const request = await api<RequestDTO>(`/requests/${id}`);
+          if (current()) setDetail(request);
         } catch (e) {
+          if (!current()) return;
           if (e instanceof ApiError && e.status === 404) {
             setDetail(null);
             nav("/");
@@ -105,45 +139,55 @@ export default function App() {
         }
       }
     } catch (e) {
-      report(e);
+      if (current()) report(e);
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   }, [session, route, search, page, status, id, nav, report]);
   useEffect(() => {
     const timer = setTimeout(() => void refresh(), search ? 200 : 0);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      loadEpoch.current++;
+    };
   }, [refresh, search]);
-  async function run(task: () => Promise<void>) {
+  async function run(task: (current: () => boolean) => Promise<void>) {
+    const scope = viewEpoch.current;
+    const current = () => viewEpoch.current === scope;
     setBusy(true);
     setError("");
     try {
-      await task();
+      await task(current);
     } catch (e) {
-      report(e);
+      if (current()) report(e);
     } finally {
       setBusy(false);
     }
   }
   async function start() {
-    await run(async () => {
-      acceptSession(await api<SessionDTO>("/demo/start", {}));
+    await run(async (current) => {
+      const started = await api<SessionDTO>("/demo/start", {});
+      if (!current()) return;
+      acceptSession(started);
       nav("/");
     });
   }
   async function switchRole(role: Role) {
-    await run(async () => {
-      acceptSession(await api<SessionDTO>("/demo/actor", { role }));
+    await run(async (current) => {
+      const changed = await api<SessionDTO>("/demo/actor", { role });
+      if (!current()) return;
+      acceptSession(changed);
       setNotice(`Now viewing as ${roleNames[role]}.`);
     });
   }
   async function save(data: DraftInput) {
-    await run(async () => {
+    await run(async (current) => {
       const r = await api<RequestDTO>(
         editing && detail ? `/requests/${detail.id}` : "/requests",
         editing && detail ? { ...data, expectedVersion: detail.version } : data,
         editing ? "PATCH" : "POST",
       );
+      if (!current()) return;
       setDetail(r);
       nav(`/requests/${r.id}`);
       setNotice(
@@ -151,14 +195,13 @@ export default function App() {
           ? "Draft updated."
           : "Draft saved. Review it before submitting.",
       );
-      await refresh();
     });
   }
   async function action(
     action: "submit" | "approve" | "reject" | "receive" | "copy",
   ) {
     if (!detail) return;
-    await run(async () => {
+    await run(async (current) => {
       const r = await api<RequestDTO>(
         `/requests/${detail.id}/${action}`,
         action === "copy"
@@ -168,6 +211,7 @@ export default function App() {
               ...(action === "reject" ? { reason } : {}),
             },
       );
+      if (!current()) return;
       setDetail(r);
       setModal(null);
       setReason("");
@@ -586,8 +630,10 @@ export default function App() {
                   className="button primary"
                   disabled={busy}
                   onClick={() =>
-                    void run(async () => {
-                      acceptSession(await api<SessionDTO>("/demo/reset", {}));
+                    void run(async (current) => {
+                      const reset = await api<SessionDTO>("/demo/reset", {});
+                      if (!current()) return;
+                      acceptSession(reset);
                       setModal(null);
                       setDetail(null);
                       setSearch("");

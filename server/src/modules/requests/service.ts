@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import type { Actor, Action } from "../../../../shared/contracts.js";
 import type { Database } from "../../db.js";
+import { lockWorkspace } from "../../workspace.js";
 import { fail } from "../../errors.js";
 import { digest } from "../demo/service.js";
 import { parseDraft, visible, authorizeTransition } from "./rules.js";
@@ -30,8 +31,7 @@ export class RequestService {
   ) {
     const visibility = this.where(actor);
     const where = {
-      ...visibility,
-      ...(query.status ? { status: query.status } : {}),
+      AND: [visibility, ...(query.status ? [{ status: query.status }] : [])],
       ...(query.q
         ? { title: { contains: query.q, mode: "insensitive" as const } }
         : {}),
@@ -88,11 +88,7 @@ export class RequestService {
     return this.db.$transaction(
       async (tx) => {
         // A short workspace lock also makes quota checks and reset atomic with writes.
-        const workspace = await tx.$queryRaw<
-          { expiresAt: Date }[]
-        >`SELECT "expiresAt" FROM "Workspace" WHERE id=${actor.workspaceId} FOR UPDATE`;
-        if (!workspace.length || workspace[0].expiresAt.getTime() <= Date.now())
-          fail(401, "SESSION_EXPIRED", "Start a fresh demo to continue.");
+        await lockWorkspace(tx, actor);
         if (targetId) await this.get(actor, targetId, tx);
         const where = {
           workspaceId_actorId_operation_key: {
@@ -201,7 +197,7 @@ export class RequestService {
     this.requireRequester(actor);
     const data = parseDraft(input);
     return this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "Workspace" WHERE id=${actor.workspaceId} FOR UPDATE`;
+      await lockWorkspace(tx, actor);
       const request = await this.get(actor, id, tx);
       if (request.status !== "DRAFT")
         fail(409, "STATE_CONFLICT", "Only drafts can be edited.");

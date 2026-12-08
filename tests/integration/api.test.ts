@@ -48,6 +48,7 @@ async function browser(target = app) {
         .post(`/api/v1${path}`)
         .set("Origin", origin)
         .set("X-CSRF-Token", start.body.csrfToken)
+        .set("X-Workspace-Generation", String(start.body.generation ?? 1))
         .set("Idempotency-Key", key)
         .send(body),
   };
@@ -141,6 +142,19 @@ describe("persistent workflow API", () => {
     await b.agent.get(`/api/v1/requests/${d.id}`).expect(404);
     const list = (await b.agent.get("/api/v1/requests")).body;
     expect(list.requests.some((r: any) => r.status === "DRAFT")).toBe(false);
+  });
+  it("never exposes drafts when a non-requester explicitly filters by DRAFT", async () => {
+    const b = await browser();
+    await draft(b);
+    for (const role of ["APPROVER", "VIEWER"]) {
+      await b.write("/demo/actor", { role }).expect(200);
+      const result = (
+        await b.agent.get("/api/v1/requests?status=DRAFT").expect(200)
+      ).body;
+      expect(result.requests).toEqual([]);
+      expect(result.total).toBe(0);
+      expect(result.counts.DRAFT).toBe(0);
+    }
   });
   it("denies requester approvals and another workspace access", async () => {
     const b = await browser(),
@@ -262,6 +276,7 @@ describe("persistent workflow API", () => {
         .patch(`/api/v1/requests/${d.id}`)
         .set("Origin", origin)
         .set("X-CSRF-Token", b.session.csrfToken)
+        .set("X-Workspace-Generation", String(b.session.generation ?? 1))
         .send({ ...input, title, expectedVersion: 1 });
     await update("Newer title").expect(200);
     await update("Stale title").expect(409);
@@ -280,6 +295,7 @@ describe("persistent workflow API", () => {
       .post("/api/v1/requests")
       .set("Origin", "https://evil.example")
       .set("X-CSRF-Token", b.session.csrfToken)
+      .set("X-Workspace-Generation", String(b.session.generation ?? 1))
       .send(input)
       .expect(403);
     await b.write("/demo/actor", { role: "ADMIN" }).expect(422);
@@ -310,7 +326,104 @@ describe("persistent workflow API", () => {
     await b.agent.get(`/api/v1/requests/${other.id}`).expect(200);
     await a
       .write(`/requests/${d.id}/submit`, { expectedVersion: 1 })
-      .expect(404);
+      .expect(409);
+  });
+  it("rejects an unknown-result create retry after resetting the workspace", async () => {
+    const b = await browser();
+    const key = randomUUID();
+    const old = (await b.write("/requests", input, key).expect(201)).body;
+    const reset = (await b.write("/demo/reset").expect(200)).body;
+    expect(reset.generation).toBe(2);
+    await b.write("/requests", input, key).expect(409);
+    expect(
+      await database.purchaseRequest.count({
+        where: { workspaceId: b.session.workspaceId, title: input.title },
+      }),
+    ).toBe(0);
+    await b.agent.get(`/api/v1/requests/${old.id}`).expect(404);
+  });
+  it("rejects a stale create at the database lock boundary after reset", async () => {
+    const b = await browser();
+    const before = await database.member.findFirstOrThrow({
+      where: { workspaceId: b.session.workspaceId, role: "REQUESTER" },
+    });
+    await b.write("/demo/reset").expect(200);
+    const { RequestService } =
+      await import("../../server/src/modules/requests/service.js");
+    const service = new RequestService(database);
+    await expect(
+      service.create(
+        { ...before, role: "REQUESTER", generation: 1 },
+        input,
+        randomUUID(),
+      ),
+    ).rejects.toMatchObject({ status: 409, code: "WORKSPACE_RESET" });
+  });
+  it("does not accept a create queued behind a workspace reset", async () => {
+    const b = await browser();
+    const member = await database.member.findFirstOrThrow({
+      where: { workspaceId: b.session.workspaceId, role: "REQUESTER" },
+    });
+    const stored = await database.session.findFirstOrThrow({
+      where: { workspaceId: b.session.workspaceId },
+    });
+    const actor = { ...member, role: "REQUESTER" as const, generation: 1 };
+    const { resetDemo } =
+      await import("../../server/src/modules/demo/service.js");
+    const { RequestService } =
+      await import("../../server/src/modules/requests/service.js");
+    let release!: () => void;
+    let locked!: () => void;
+    const ready = new Promise<void>((r) => {
+      locked = r;
+    });
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    const blocker = database.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Workspace" WHERE id=${actor.workspaceId} FOR UPDATE`;
+        locked();
+        await gate;
+      },
+      { timeout: 10000 },
+    );
+    await ready;
+    const waitForLocks = async (n: number) => {
+      for (let tries = 0; tries < 200; tries++) {
+        const rows = await database.$queryRaw<
+          { n: number }[]
+        >`SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE '%SELECT "expiresAt", generation FROM "Workspace"%'`;
+        if (rows[0].n >= n) return;
+        await new Promise((r) => setTimeout(r, 5));
+      }
+      throw new Error("Expected PostgreSQL row lock wait was not observed.");
+    };
+    try {
+      const reset = resetDemo(database, { ...stored, actor });
+      await waitForLocks(1);
+      const create = new RequestService(database)
+        .create(actor, input, randomUUID())
+        .then(
+          (value) => ({ value }),
+          (error) => ({ error }),
+        );
+      await waitForLocks(2);
+      release();
+      await blocker;
+      await reset;
+      expect(await create).toMatchObject({
+        error: { status: 409, code: "WORKSPACE_RESET" },
+      });
+      expect(
+        await database.purchaseRequest.count({
+          where: { workspaceId: actor.workspaceId, title: input.title },
+        }),
+      ).toBe(0);
+    } finally {
+      release();
+      await blocker;
+    }
   });
   it("searches and paginates visible requests with status counts", async () => {
     const b = await browser();

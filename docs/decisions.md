@@ -31,3 +31,7 @@ If an activity insert fails, the request update and replay result roll back. A s
 ## Local PostgreSQL convenience
 
 The development machine has no system PostgreSQL or Docker, so the dev/test launcher uses the `embedded-postgres` wrapper around actual PostgreSQL binaries. Its version contains a beta suffix; this wrapper is development tooling and is not shipped in the production runtime. Production and Compose use ordinary PostgreSQL. The Prisma CLI's `effect` dependency is pinned to a compatible patched 3.x version via an npm override; update it with its advisory and compatibility in view.
+
+## Reset and stale browser work
+
+Reset increments a persisted workspace generation under the write lock. Business commands and demo mutations must carry their prepared generation; an old command waiting behind reset returns `WORKSPACE_RESET` instead of recreating data. Browser view/load generations independently prevent delayed prior-route or prior-role responses from replacing the active view. The integration suite includes a deterministic queued-reset/create race observed through PostgreSQL lock waits.

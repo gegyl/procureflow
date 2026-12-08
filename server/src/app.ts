@@ -140,6 +140,14 @@ export function createApp(db: Database, config: Config) {
     if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
       if (!sameToken(req.get("X-CSRF-Token") ?? "", session.csrfToken))
         fail(403, "CSRF", "Please reload the demo before trying again.");
+      if (
+        req.get("X-Workspace-Generation") !== String(session.actor.generation)
+      )
+        fail(
+          409,
+          "WORKSPACE_RESET",
+          "This workspace was reset. Reload before making changes.",
+        );
       writes.check(session.tokenHash, config.writeLimit ?? 30, 60000);
     }
     next();

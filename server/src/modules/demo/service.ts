@@ -2,6 +2,7 @@ import { randomBytes, randomUUID, createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import type { Actor, Role } from "../../../../shared/contracts.js";
 import type { Database } from "../../db.js";
+import { lockWorkspace } from "../../workspace.js";
 import { fail } from "../../errors.js";
 export const digest = (value: string) =>
   createHash("sha256").update(value).digest("hex");
@@ -195,7 +196,12 @@ export async function startDemo(db: Database) {
       tokenHash,
       csrfToken,
       workspaceId,
-      actor: { ...members[0], workspaceId, role: "REQUESTER" as Role },
+      actor: {
+        ...members[0],
+        workspaceId,
+        role: "REQUESTER" as Role,
+        generation: 1,
+      },
       expiresAt,
     },
   };
@@ -220,29 +226,47 @@ export async function readSession(
       "SESSION_EXPIRED",
       "Your demo expired. Start a fresh demo to continue.",
     );
-  return { ...s, actor: { ...s.actor, role: s.actor.role as Role } };
+  return {
+    ...s,
+    actor: {
+      ...s.actor,
+      role: s.actor.role as Role,
+      generation: s.workspace.generation,
+    },
+  };
 }
 export function sessionDTO(s: DemoSession) {
   return {
     actor: s.actor,
+    generation: s.actor.generation,
     workspaceId: s.workspaceId,
     csrfToken: s.csrfToken,
     expiresAt: s.expiresAt,
   };
 }
 export async function switchActor(db: Database, s: DemoSession, role: Role) {
-  const actor = await db.member.findFirstOrThrow({
-    where: { workspaceId: s.workspaceId, role },
+  return db.$transaction(async (tx) => {
+    await lockWorkspace(tx, s.actor);
+    const actor = await tx.member.findFirstOrThrow({
+      where: { workspaceId: s.workspaceId, role },
+    });
+    await tx.session.update({
+      where: { tokenHash: s.tokenHash },
+      data: { actorId: actor.id },
+    });
+    return sessionDTO({
+      ...s,
+      actor: { ...actor, role, generation: s.actor.generation },
+    });
   });
-  await db.session.update({
-    where: { tokenHash: s.tokenHash },
-    data: { actorId: actor.id },
-  });
-  return sessionDTO({ ...s, actor: { ...actor, role } });
 }
 export async function resetDemo(db: Database, s: DemoSession) {
   await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Workspace" WHERE id=${s.workspaceId} FOR UPDATE`;
+    await lockWorkspace(tx, s.actor);
+    await tx.workspace.update({
+      where: { id: s.workspaceId },
+      data: { generation: { increment: 1 } },
+    });
     await tx.idempotencyRecord.deleteMany({
       where: { workspaceId: s.workspaceId },
     });
@@ -255,5 +279,8 @@ export async function resetDemo(db: Database, s: DemoSession) {
       await tx.member.findMany({ where: { workspaceId: s.workspaceId } }),
     );
   });
-  return sessionDTO(s);
+  return sessionDTO({
+    ...s,
+    actor: { ...s.actor, generation: s.actor.generation + 1 },
+  });
 }

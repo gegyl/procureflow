@@ -28,32 +28,34 @@
 Files: shared/contracts.ts; server/src/modules/requests/rules.ts; prisma/schema.prisma; scripts/database.ts; tests/rules.test.ts.
 Interfaces: parseDraft(input, complete=false) -> Draft; visible(actor, request) -> boolean; authorizeTransition(actor, request, action) -> Status.
 
-- [ ] Write behavioral tests for precision, invalid fields and state/role boundaries. Run npm run test:unit and observe missing implementation failures.
-- [ ] Implement schemas and pure rules; run unit tests to PASS.
-- [ ] Set up Prisma migration and embedded native PostgreSQL for development/tests, ordinary DATABASE_URL for deployment. Validate a migration against a fresh database.
+- [x] Write behavioral tests for precision, invalid fields and state/role boundaries. Run npm run test:unit and observe missing implementation failures.
+- [x] Implement schemas and pure rules; run unit tests to PASS.
+- [x] Set up Prisma migration and embedded native PostgreSQL for development/tests, ordinary DATABASE_URL for deployment. Validate a migration against a fresh database.
 
 ### Task 2: Persistent API and isolated demo sessions
 
 Files: server/src/db.ts; modules/demo/service.ts; modules/requests/service.ts; server/src/app.ts; tests/integration/api.test.ts.
 Interfaces: createApp(prisma, config) -> Express; startDemo -> session cookie + csrf + actor; readSession -> workspace/actor; RequestService list/get/create/update/transition/copy.
 
-- [ ] Write API tests: full workflow, rejection/copy, viewer writes, draft visibility, isolation, version conflict, same-key replay/mismatch/concurrency, rollback, expiry, CSRF, reset and amount validation. Run integration tests against real PostgreSQL; observe failing endpoint behavior.
-- [ ] Implement transaction service and HTTP/session boundaries, rerun to PASS; separate connections for concurrency; force database event failure to assert rollback.
-- [ ] Add health/readiness, logs, capacity/rate limits and cleanup; verify relevant API tests.
+- [x] Write API tests: full workflow, rejection/copy, viewer writes, draft visibility, isolation, version conflict, same-key replay/mismatch/concurrency, rollback, expiry, CSRF, reset and amount validation. Run integration tests against real PostgreSQL; observe failing endpoint behavior.
+- [x] Implement transaction service and HTTP/session boundaries, rerun to PASS; separate connections for concurrency; force database event failure to assert rollback.
+- [x] Add health/readiness, logs, capacity/rate limits and cleanup; verify relevant API tests.
 
 ### Task 3: Responsive demonstration UI
 
 Files: client/src/{App.tsx,api.ts,styles.css}; client/index.html; tests/e2e/demo.spec.ts.
 Interfaces: API DTOs from shared/contracts.ts; HTTP JSON errors include requestId.
 
-- [ ] Write browser scenarios for create/submit/approve/receive, reject/copy, viewer and mobile. Run against API-only app and observe missing UI assertion failure.
-- [ ] Implement overview, searchable/filterable paginated list, request form/detail/activity, demo entry and role switch/reset. Keep action idempotency keys on unknown network failures.
-- [ ] Verify desktop/mobile browser flows and accessible keyboard form controls; capture screenshots.
+- [x] Write browser scenarios for create/submit/approve/receive, reject/copy, viewer and mobile. Run against API-only app and observe missing UI assertion failure.
+- [x] Implement overview, searchable/filterable paginated list, request form/detail/activity, demo entry and role switch/reset. Keep action idempotency keys on unknown network failures.
+- [x] Verify desktop/mobile browser flows and accessible keyboard form controls; capture screenshots.
 
 ### Task 4: Reproducible delivery
 
 Files: README.md; docs/{architecture,decisions,demo}.md; Dockerfile; compose.yaml; .github/workflows/ci.yml; LICENSE.
 
-- [ ] Document real setup/commands, demo boundaries, AI assistance and current evidence. Do not invent live URLs or metrics.
-- [ ] Run npm run check and npm run test:e2e. Check packaged startup and real application UI.
-- [ ] Fresh independent whole-project code review; fix important findings with regression tests. Record limitations; deliver local URL and source archive.
+- [x] Document real setup/commands, demo boundaries, AI assistance and current evidence. Do not invent live URLs or metrics.
+- [x] Run npm run check and npm run test:e2e. Check packaged startup and real application UI.
+- [x] Fresh independent whole-project code review; fix important findings with regression tests. Record limitations; deliver local URL and source archive.
+
+Local execution completed 2026-12-08. Public deployment and remote GitHub publication are not part of this completed local-demo milestone. Independent review fixes and verification are recorded in work-ledger.md.

@@ -5,6 +5,7 @@ datasource db {
   provider = "postgresql"
 }
 model Workspace {
+  generation Int @default(1)
   id String @id
   createdAt DateTime @default(now())
   expiresAt DateTime

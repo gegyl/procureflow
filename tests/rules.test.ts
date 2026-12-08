@@ -4,9 +4,24 @@ import {
   authorizeTransition,
   visible,
 } from "../server/src/modules/requests/rules.js";
-const alice = { id: "alice", workspaceId: "w1", role: "REQUESTER" as const };
-const bob = { id: "bob", workspaceId: "w1", role: "APPROVER" as const };
-const carol = { id: "carol", workspaceId: "w1", role: "VIEWER" as const };
+const alice = {
+  generation: 1,
+  id: "alice",
+  workspaceId: "w1",
+  role: "REQUESTER" as const,
+};
+const bob = {
+  generation: 1,
+  id: "bob",
+  workspaceId: "w1",
+  role: "APPROVER" as const,
+};
+const carol = {
+  generation: 1,
+  id: "carol",
+  workspaceId: "w1",
+  role: "VIEWER" as const,
+};
 const request = {
   workspaceId: "w1",
   requesterId: "alice",

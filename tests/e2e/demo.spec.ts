@@ -122,3 +122,57 @@ test("workspace overview is responsive and search/filter/reset work", async ({
     page.getByRole("heading", { name: "Your workspace at a glance" }),
   ).toBeVisible();
 });
+
+test("a delayed old detail response cannot replace the current request", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start demo", exact: true }).click();
+  await page
+    .getByRole("heading", { name: "Your workspace at a glance" })
+    .waitFor();
+  const data = await (await page.request.get("/api/v1/requests")).json();
+  const old = data.requests.find((r: any) => r.status === "SUBMITTED");
+  const current = data.requests.find((r: any) => r.status === "APPROVED");
+  let release!: () => void;
+  let arrived!: () => void;
+  const waiting = new Promise<void>((r) => {
+    arrived = r;
+  });
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route(`**/api/v1/requests/${old.id}`, async (route) => {
+    const response = await route.fetch();
+    arrived();
+    await gate;
+    await route.fulfill({ response });
+  });
+  await page.evaluate((id) => {
+    location.hash = `/requests/${id}`;
+  }, old.id);
+  await waiting;
+  await page.evaluate((id) => {
+    location.hash = `/requests/${id}`;
+  }, current.id);
+  await expect(
+    page.getByRole("heading", { name: current.title, exact: true }),
+  ).toBeVisible();
+  const response = page.waitForResponse((r) =>
+    r.url().endsWith(`/requests/${old.id}`),
+  );
+  release();
+  await response;
+  await page.evaluate(
+    () =>
+      new Promise<void>((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => r())),
+      ),
+  );
+  await expect(
+    page.getByRole("heading", { name: current.title, exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: old.title, exact: true }),
+  ).toHaveCount(0);
+});

@@ -10,3 +10,12 @@ Task 2: HTTP integration RED→GREEN: 17 missing-endpoint failures observed, the
 Ruling: workspace-row write lock coordinates idempotency, reset and capacity while expectedVersion enforces optimistic edits. Cost: serial writes per visitor; documented for this small demo.
 Task 3: initial UI acceptance failed on absent UI; main desktop/mobile workflow and rejection/copy then passed. Navigation accessible name corrected after search/reset scenario exposed count appended to button name.
 Ruling: developer-only rate-limit environment overrides allow repeatable isolated browser tests; production defaults stay fixed. Cost: dev configuration differs only in rate thresholds, which also have API tests.
+
+Final review: independent reviewer identified three Important issues.
+Final: fixed draft status-filter privacy — explicit Approver/Viewer DRAFT query regression failed with exposed records, then passed after combining authorization and filter predicates with AND.
+Final: fixed stale UI responses — controlled delayed-detail browser regression failed, then passed after view/load generations and mutation context guards.
+Final: fixed reset/create retry race — unknown-result retry and stale command regressions failed, then passed with database-checked workspace generation; additional deterministic queued-reset/create race passes.
+Final verification: npm run check passed 44/44 tests, type/lint and production build. npm run test:e2e passed 8/8 desktop/mobile scenarios.
+Review limits: Docker execution and public proxy deployment remain unverified; no remote publishing requested. No minor findings deferred.
+Production verification: npm run smoke:production PASS — compiled assets and server completed create/submit/approve/receive with integer money and four audit events.
+Ruling: Docker and public infrastructure were not available/part of local demo execution; included configuration is explicitly marked unexecuted. Cost: container/proxy issues require verification before public hosting.
