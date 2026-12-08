@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: procureflow
+    runtime: node
+    plan: free
+    region: virginia
+    repo: https://github.com/gegyl/procureflow
+    branch: main
+    buildCommand: npm ci --include=dev && npm run db:generate && npm run build && npm run db:migrate
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "true"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false

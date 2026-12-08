@@ -51,7 +51,7 @@ The request version protects against a stale UI; the workspace lock protects res
 
 ## Runtime
 
-Development starts a real native PostgreSQL cluster inside `.data/dev`; integration tests use `.data/test`. Production uses an externally supplied PostgreSQL URL. Migration SQL is committed under `prisma/migrations`. The application periodically deletes expired workspaces and idempotency records. Its role simulator is intentionally unsuitable as a production identity provider.
+Development starts a real native PostgreSQL cluster inside `.data/dev`; integration tests use `.data/test`. Production uses an externally supplied PostgreSQL URL. Migration SQL is committed under `prisma/migrations`. The application deletes expired workspaces and their related records when a new sandbox is created, allowing the hosted database to sleep between visits. Its role simulator is intentionally unsuitable as a production identity provider.
 
 ## Browser response ordering
 

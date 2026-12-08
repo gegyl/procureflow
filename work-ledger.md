@@ -19,3 +19,12 @@ Final verification: npm run check passed 44/44 tests, type/lint and production b
 Review limits: Docker execution and public proxy deployment remain unverified; no remote publishing requested. No minor findings deferred.
 Production verification: npm run smoke:production PASS — compiled assets and server completed create/submit/approve/receive with integer money and four audit events.
 Ruling: Docker and public infrastructure were not available/part of local demo execution; included configuration is explicitly marked unexecuted. Cost: container/proxy issues require verification before public hosting.
+
+## Public deployment preparation
+
+2026-12-08 User explicitly requested a public GitHub repository and online demo. Created https://github.com/gegyl/procureflow and pushed reviewed source; first hosted CI run passed. No commercial files or credentials were published.
+Ruling: Sites cannot run the unchanged Express/TCP-PostgreSQL application, so use Render Node + dedicated Neon PostgreSQL. Cost: provider connections required; free web service can cold-start. No paid resources provisioned.
+Runtime configuration tests RED→GREEN for assigned HTTPS origin, secure cookies, bounded proxy trust and invalid ports. Expired sandbox cleanup regression RED→GREEN after replacing minute polling with creation-time cleanup to permit database idle suspension.
+Render Blueprint, direct migration URL and account-connection-dependent deployment steps prepared; public online endpoint not yet created.
+
+Deployment review: changed continuous host/container health probes to process-only /health; /ready stays an explicit acceptance endpoint. Frequent provider database probes would otherwise defeat Neon idle suspension.

@@ -453,12 +453,48 @@ describe("persistent workflow API", () => {
     expect(r.body.code).toBe("RATE_LIMIT");
     expect(r.body.requestId).toBeTruthy();
   });
+  it("separates client quotas behind one configured proxy and ignores forged leftmost hops", async () => {
+    const proxied = createApp(database, {
+      origin,
+      demoMode: true,
+      startLimit: 1,
+      trustProxyHops: 1,
+    });
+    await supertest(proxied)
+      .post("/api/v1/demo/start")
+      .set("Origin", origin)
+      .set("X-Forwarded-For", "203.0.113.10")
+      .expect(201);
+    await supertest(proxied)
+      .post("/api/v1/demo/start")
+      .set("Origin", origin)
+      .set("X-Forwarded-For", "203.0.113.11")
+      .expect(201);
+    await supertest(proxied)
+      .post("/api/v1/demo/start")
+      .set("Origin", origin)
+      .set("X-Forwarded-For", "198.51.100.99, 203.0.113.10")
+      .expect(429);
+  });
   it("does not allow a role switching endpoint when demo mode is disabled", async () => {
     const disabled = createApp(database, { origin, demoMode: false });
     await supertest(disabled)
       .post("/api/v1/demo/start")
       .set("Origin", origin)
       .expect(404);
+  });
+  it("cleans expired sandboxes on demand without polling an idle database", async () => {
+    const old = await browser();
+    await database.workspace.update({
+      where: { id: old.session.workspaceId },
+      data: { expiresAt: new Date(0) },
+    });
+    await browser();
+    expect(
+      await database.workspace.findUnique({
+        where: { id: old.session.workspaceId },
+      }),
+    ).toBeNull();
   });
   it("keeps database health separate from process health", async () => {
     await supertest(app).get("/health").expect(200);

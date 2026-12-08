@@ -1,5 +1,7 @@
 # ProcureFlow
 
+[![Verify application](https://github.com/gegyl/procureflow/actions/workflows/ci.yml/badge.svg)](https://github.com/gegyl/procureflow/actions/workflows/ci.yml)
+
 A procurement workflow that makes every request, decision and receipt traceable.
 
 **Portfolio project · Fictional data · No commercial source code or business records**
@@ -27,7 +29,7 @@ Requirements: Node.js 24 LTS, npm and a supported macOS/Linux/Windows platform. 
 
 Each browser receives an isolated, server-persisted demo workspace. Refreshing keeps its state. **Reset demo** resets only that workspace. Sessions expire after 24 hours. Role switching is deliberately a demo capability, not password authentication, SSO or proof of production identity security.
 
-There is no hosted public URL yet. The local demo and source are available; a hosting provider and HTTPS origin must be configured before public deployment.
+[GitHub source](https://github.com/gegyl/procureflow) is public. [Render and Neon deployment configuration](docs/deployment.md) is ready; account connections are required before an online demo can be provisioned. There is no hosted public URL yet. The local demo and source are available; a hosting provider and HTTPS origin must be configured before public deployment.
 
 ## What to review
 
@@ -65,7 +67,7 @@ npm run smoke:production
 
 `npm test` runs unit rules and HTTP integration tests against real PostgreSQL. Integration tests use a distinct `.data/test` cluster on port 55439, never the development database. They use independent HTTP requests/connections to exercise contention and a database trigger to force an activity-write failure and verify rollback. A local test process needs permission to create loopback sockets and PostgreSQL shared memory.
 
-The checked local revision passes 44 rule/API tests and eight browser scenarios. Production-built assets and the compiled API are also exercised by `smoke:production`. GitHub Actions is configured but has not run on a remote repository yet.
+The checked local revision passes 52 rule/API/configuration tests and eight browser scenarios. Production-built assets and the compiled API are also exercised by `smoke:production`. The first public GitHub Actions run passed; subsequent changes are checked on each push.
 
 Playwright covers complete workflows at 1440×1000 and 390×844, search, refresh persistence, role changes and reset. It records videos and screenshots in ignored `test-results/`. The current toolchain emits non-failing upstream warnings about Prisma/pg query queuing and Zod/Rollup annotations; their covered operations and build still pass. These tests prove the covered scenarios, not production readiness or universal device support. GitHub Actions runs type checking, lint, database tests, a production build and browser scenarios.
 
@@ -89,9 +91,9 @@ Build the runtime Docker target. Run `npm run db:migrate` from the build/migrati
 | `NODE_ENV`     | `production` for the compiled server                                |
 | `DEMO_MODE`    | `true` for this demo; `false` disables demo creation/role switching |
 
-The runtime serves built files and `/api/v1`. `/health` checks the process; `/ready` checks database connectivity. The production app binds to all interfaces for container hosting. Public HTTPS origins issue Secure, HttpOnly, SameSite=Lax session cookies. All writes require the configured Origin, session CSRF token and current workspace generation. A reset increments that generation so commands prepared before reset cannot repopulate the workspace. Reverse-proxy IP headers are not trusted by default: configure an explicit trusted proxy topology before relying on accurate per-client IP limits behind a proxy. Otherwise sandbox creation limits may be shared by visitors.
+The runtime serves built files and `/api/v1`. `/health` checks the process; `/ready` checks database connectivity. The production app binds to all interfaces for container hosting. Public HTTPS origins issue Secure, HttpOnly, SameSite=Lax session cookies. All writes require the configured Origin, session CSRF token and current workspace generation. A reset increments that generation so commands prepared before reset cannot repopulate the workspace. Reverse-proxy IP headers are not trusted by default. The supplied Render deployment explicitly sets `TRUST_PROXY_HOPS=1` for its ingress; verify the topology before adding another proxy. Otherwise sandbox creation limits may be shared by visitors.
 
-Default limits: five new workspaces/IP/hour, 30 writes/session/minute and 100 requests/workspace. The first two are process-local and reset on restart; this is intended as a single-instance portfolio demo. Workspaces expire after 24 hours and periodic cleanup removes their data. Health endpoints do not reveal connection strings. Request logs contain correlation IDs and status, never session cookies or database credentials.
+Default limits: five new workspaces/IP/hour, 30 writes/session/minute and 100 requests/workspace. The first two are process-local and reset on restart; this is intended as a single-instance portfolio demo. Workspaces expire after 24 hours and on-demand cleanup removes expired data when a new demo is created. No background database polling prevents idle suspension. Health endpoints do not reveal connection strings. Request logs contain correlation IDs and status, never session cookies or database credentials.
 
 ## Scope and honest limitations
 

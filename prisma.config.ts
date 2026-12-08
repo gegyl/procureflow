@@ -4,6 +4,7 @@ export default defineConfig({
   migrations: { path: "prisma/migrations" },
   datasource: {
     url:
+      process.env.DIRECT_URL ??
       process.env.DATABASE_URL ??
       "postgresql://procureflow:local_demo_only@127.0.0.1:5432/procureflow",
   },

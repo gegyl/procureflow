@@ -2,22 +2,16 @@ import express from "express";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createApp } from "./app.js";
+import { runtimeConfig } from "./runtime.js";
 import { createDatabase } from "./db.js";
 export async function startServer(url: string) {
-  const production = process.env.NODE_ENV === "production",
-    port = Number(process.env.PORT ?? 4317);
-  const origin = process.env.APP_ORIGIN ?? `http://localhost:${port}`;
-  const originUrl = new URL(origin);
-  if (
-    production &&
-    originUrl.protocol !== "https:" &&
-    !["localhost", "127.0.0.1"].includes(originUrl.hostname)
-  )
-    throw new Error("Public deployments require an HTTPS APP_ORIGIN.");
+  const { production, port, origin, secureCookies, trustProxyHops } =
+    runtimeConfig(process.env);
   const db = createDatabase(url);
   const app = createApp(db, {
     origin,
-    secureCookies: originUrl.protocol === "https:",
+    secureCookies,
+    trustProxyHops,
     demoMode: process.env.DEMO_MODE !== "false",
     production,
     startLimit: production ? 5 : Number(process.env.DEMO_START_LIMIT ?? 5),
@@ -41,18 +35,8 @@ export async function startServer(url: string) {
   const server = app.listen(port, production ? "0.0.0.0" : "127.0.0.1", () =>
     console.info(`ProcureFlow ready at http://localhost:${port}`),
   );
-  const cleanup = setInterval(() => {
-    db.workspace
-      .deleteMany({ where: { expiresAt: { lt: new Date() } } })
-      .catch(() => {});
-    db.idempotencyRecord
-      .deleteMany({ where: { expiresAt: { lt: new Date() } } })
-      .catch(() => {});
-  }, 60000);
-  cleanup.unref();
   return {
     close: async () => {
-      clearInterval(cleanup);
       await new Promise<void>((resolve, reject) =>
         server.close((e) => (e ? reject(e) : resolve())),
       );

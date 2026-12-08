@@ -17,6 +17,7 @@ import {
 import { RequestService } from "./modules/requests/service.js";
 export interface Config {
   origin: string;
+  trustProxyHops?: number;
   demoMode: boolean;
   production?: boolean;
   secureCookies?: boolean;
@@ -57,7 +58,7 @@ export function createApp(db: Database, config: Config) {
     starts = new RateWindow(),
     writes = new RateWindow();
   app.disable("x-powered-by");
-  app.set("trust proxy", false);
+  app.set("trust proxy", config.trustProxyHops ?? false);
   app.use(
     helmet({
       contentSecurityPolicy: config.production ? undefined : false,

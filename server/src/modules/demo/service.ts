@@ -164,6 +164,8 @@ export async function seedRequests(
   }
 }
 export async function startDemo(db: Database) {
+  // On-demand cleanup lets a hosted PostgreSQL instance sleep when the demo is idle.
+  await db.workspace.deleteMany({ where: { expiresAt: { lt: new Date() } } });
   const token = randomBytes(32).toString("hex"),
     tokenHash = digest(token),
     csrfToken = randomBytes(32).toString("hex");
