@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+}
+model Workspace {
+  id String @id
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  members Member[]
+  sessions Session[]
+  requests PurchaseRequest[]
+  idempotencies IdempotencyRecord[]
+}
+model Member {
+  id String @id
+  workspaceId String
+  role String
+  name String
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sessions Session[]
+  requests PurchaseRequest[]
+  events ActivityEvent[]
+  @@unique([id, workspaceId])
+}
+model Session {
+  tokenHash String @id
+  workspaceId String
+  actorId String
+  csrfToken String
+  expiresAt DateTime
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor Member @relation(fields: [actorId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+}
+model PurchaseRequest {
+  id String @id
+  workspaceId String
+  requesterId String
+  number Int
+  title String
+  purpose String @default("")
+  supplier String @default("")
+  status String @default("DRAFT")
+  totalCents Int @default(0)
+  version Int @default(1)
+  copiedFromId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  requester Member @relation(fields: [requesterId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  items RequestItem[]
+  events ActivityEvent[]
+  @@unique([id, workspaceId])
+  @@unique([workspaceId, number])
+  @@index([workspaceId, status, updatedAt])
+  @@index([workspaceId, requesterId, updatedAt])
+}
+model RequestItem {
+  id String @id @default(cuid())
+  requestId String
+  position Int
+  name String
+  quantity Int
+  unitPriceCents Int
+  request PurchaseRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  @@unique([requestId, position])
+}
+model ActivityEvent {
+  id String @id @default(cuid())
+  workspaceId String
+  requestId String
+  actorId String
+  action String
+  fromStatus String?
+  toStatus String
+  note String?
+  createdAt DateTime @default(now())
+  request PurchaseRequest @relation(fields: [requestId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  actor Member @relation(fields: [actorId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  @@index([requestId, createdAt])
+}
+model IdempotencyRecord {
+  workspaceId String
+  actorId String
+  operation String
+  key String
+  fingerprint String
+  response Json
+  expiresAt DateTime
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@id([workspaceId, actorId, operation, key])
+  @@index([expiresAt])
+}

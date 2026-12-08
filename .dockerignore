@@ -1,0 +1,8 @@
+node_modules
+.data
+.git
+dist
+test-results
+playwright-report
+.env
+work-ledger.md

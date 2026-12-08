@@ -1,0 +1,40 @@
+services:
+  database:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: procureflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_demo_only}
+      POSTGRES_DB: procureflow
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U procureflow -d procureflow"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+  migrate:
+    build:
+      context: .
+      target: build
+    environment:
+      DATABASE_URL: postgresql://procureflow:${POSTGRES_PASSWORD:-local_demo_only}@database:5432/procureflow
+    command: ["npm", "run", "db:migrate"]
+    depends_on:
+      database:
+        condition: service_healthy
+  app:
+    build:
+      context: .
+      target: runtime
+    environment:
+      DATABASE_URL: postgresql://procureflow:${POSTGRES_PASSWORD:-local_demo_only}@database:5432/procureflow
+      APP_ORIGIN: http://localhost:4317
+      NODE_ENV: production
+      DEMO_MODE: "true"
+    ports:
+      - "127.0.0.1:4317:4317"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+volumes:
+  database:
