@@ -6,21 +6,17 @@ A procurement workflow that makes every request, decision and receipt traceable.
 
 **Portfolio project · Fictional data · No commercial source code or business records**
 
+### [Open the live demo](https://procureflow-k466.onrender.com)
+
+No sign-up required. Each browser gets a separate demo workspace. Free hosting may take a moment to wake after inactivity.
+
 ![ProcureFlow workspace](docs/media/overview.png)
 
 [Watch the 20-second workflow](docs/media/walkthrough.mp4) · [Mobile view](docs/media/mobile.png)
 
 ## Try the complete workflow
 
-```bash
-npm ci
-npm run db:generate
-npm run dev
-```
-
-Open **http://localhost:4317** and click **Start demo**. No account, API key or Docker is required for this local path. The development command initializes a real, project-local PostgreSQL cluster, applies migrations and serves the app. It stores data under `.data/dev` and binds to loopback. On the first install, the platform-specific `embedded-postgres` package downloads native PostgreSQL binaries. If npm blocks its symlink install script, this development launcher rehydrates the package’s symlinks automatically.
-
-Requirements: Node.js 24 LTS, npm and a supported macOS/Linux/Windows platform. The repository has been exercised on macOS ARM64. Do not run the native PostgreSQL launcher as root. Set `DATABASE_URL` to use an existing PostgreSQL instance instead. The launcher does not require or install a system service.
+Open [the live demo](https://procureflow-k466.onrender.com) and click **Start demo**.
 
 1. **Alice / Requester:** create a purchase request, add line items, save the draft and submit it.
 2. **Bob / Approver:** choose Approver in **View as**, then approve or reject the submitted request.
@@ -29,7 +25,7 @@ Requirements: Node.js 24 LTS, npm and a supported macOS/Linux/Windows platform. 
 
 Each browser receives an isolated, server-persisted demo workspace. Refreshing keeps its state. **Reset demo** resets only that workspace. Sessions expire after 24 hours. Role switching is deliberately a demo capability, not password authentication, SSO or proof of production identity security.
 
-[GitHub source](https://github.com/gegyl/procureflow) is public. [Render and Neon deployment configuration](docs/deployment.md) is ready; account connections are required before an online demo can be provisioned. There is no hosted public URL yet. The local demo and source are available; a hosting provider and HTTPS origin must be configured before public deployment.
+The public application runs on Render Free with a dedicated Neon Free PostgreSQL database. [Deployment notes](docs/deployment.md) describe the current setup and free-tier limits. The live deployment has been exercised in desktop and mobile Chromium, including purchase completion, rejection/copy, server-side authorization, persistence, visitor isolation, reset and secure session cookies.
 
 ## What to review
 
@@ -48,6 +44,18 @@ Architecture: **React + TypeScript + Express + PostgreSQL + Prisma**. The browse
 - [Design decisions and limitations](docs/decisions.md)
 - [Three-minute walkthrough](docs/demo.md)
 - [API examples](docs/api.md)
+
+## Run locally
+
+```bash
+npm ci
+npm run db:generate
+npm run dev
+```
+
+Open **http://localhost:4317** and click **Start demo**. No account, API key or Docker is required for this local path. The development command initializes a real, project-local PostgreSQL cluster, applies migrations and serves the app. It stores data under `.data/dev` and binds to loopback. On the first install, the platform-specific `embedded-postgres` package downloads native PostgreSQL binaries. If npm blocks its symlink install script, this development launcher rehydrates the package’s symlinks automatically.
+
+Requirements: Node.js 24 LTS, npm and a supported macOS/Linux/Windows platform. The repository has been exercised on macOS ARM64. Do not run the native PostgreSQL launcher as root. Set `DATABASE_URL` to use an existing PostgreSQL instance instead. The launcher does not require or install a system service.
 
 ## Verification
 

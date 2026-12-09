@@ -1,6 +1,6 @@
 # Three-minute demo
 
-1. Open the application and click **Start demo**. The five samples cover every state. Use **View as** to see how permissions change.
+1. Open [the public demo](https://procureflow-k466.onrender.com) and click **Start demo**. The five samples cover every state. Use **View as** to see how permissions change.
 2. As **Requester**, choose **New request**. Enter “Monitors for product team”, a business purpose and a supplier. Add two monitors at $249.50 each. Save the draft; the server computes $499.00.
 3. Open **Edit draft** to show editable details. Save, then **Submit for approval** and confirm. The item fields are now immutable.
 4. Switch **View as** to **Approver**. Approve the request. The activity history identifies Bob's decision.
@@ -20,4 +20,4 @@
 
 ## Recording
 
-Browser acceptance tests save video and screenshots under `test-results/`. The repository's `docs/media` contains selected fictional-data screenshots. Raw failure traces and database directories stay out of Git. No public deployment URL is claimed until one is actually deployed and verified.
+Browser acceptance tests save video and screenshots under `test-results/`. The repository's `docs/media` contains selected fictional-data screenshots. Raw failure traces and database directories stay out of Git. The public deployment is live and verified; the README links directly to it.

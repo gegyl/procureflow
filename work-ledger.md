@@ -33,3 +33,7 @@ Deployment review: changed continuous host/container health probes to process-on
 
 The dedicated cloud database and web service were provisioned on Free plans after workspace confirmation. The first database-ready probe failed because an already pooled connection hostname had received a duplicate suffix; normalized direct and pooled connections were checked independently using SELECT 1 before updating private host configuration.
 Hosted browser acceptance exposed a role-switch response being discarded after navigation. A delayed-response browser regression failed first; session-scoped mutation epochs then fixed role switching and reset without weakening view-scoped request response guards. All52 rule/API/config tests and all10 desktop/mobile scenarios passed. Browser suites no longer silently reuse arbitrary preview servers with different quotas.
+
+## Public demo accepted
+
+The user confirmed the Render workspace. A dedicated Neon Free PostgreSQL18 project and Render Free Node service were created. Initial readiness failed because an already-pooled hostname received a duplicated suffix; direct and pooled URLs were normalized against endpoint metadata, independently verified via pg SELECT1, and saved privately to Render. The resulting deployment is live. Real public desktop/mobile acceptance passed all documented scenarios. No credentials were written to the repository. Current service uses TCP health probes and commit-triggered deployment; the Blueprint remains a reproducible template.

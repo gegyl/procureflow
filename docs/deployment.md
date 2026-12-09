@@ -2,17 +2,23 @@
 
 Source repository: https://github.com/gegyl/procureflow
 
-The intended public demo uses Render's free Node web service and a dedicated Neon Free PostgreSQL project. Both must be connected to the owner's accounts before provisioning. The repository is public; no live demo URL has been claimed or created yet.
+**Live demo: [https://procureflow-k466.onrender.com](https://procureflow-k466.onrender.com)**
+
+The public demo runs on a Render Free Node web service in Virginia and a dedicated Neon Free PostgreSQL 18 project in AWS US East. It was provisioned through the connected provider tools and verified using real desktop and mobile browsers.
 
 ## Prepared deployment
 
-The tracked `render.yaml` declares a single free web service. It builds the client/server, generates Prisma, applies migrations and starts the compiled app. New deployments wait for GitHub CI checks to pass. Recurring host health probes use `/health` without querying PostgreSQL; `/ready` is reserved for explicit database-connectivity acceptance checks. Render supplies `RENDER_EXTERNAL_URL`, which becomes the canonical Origin unless `APP_ORIGIN` is explicitly set.
+The tracked `render.yaml` is a reproducible Blueprint template for a single free web service. The current service was created directly through the Render tools using the same build/start commands and environment keys; it is not a Blueprint-managed resource. It builds the client/server, generates Prisma, applies migrations and starts the compiled app. The current service was created from a public Git URL; GitHub CI checks run separately and updates are deployed explicitly. Provider metadata may still label auto-deploy as enabled. The Blueprint template offers checks-pass deployment when adopted in the future. The current service uses Render's default TCP health probes, which do not query PostgreSQL. The Blueprint template uses `/health`; `/ready` is reserved for explicit database-connectivity acceptance checks. Render supplies `RENDER_EXTERNAL_URL`, which becomes the canonical Origin unless `APP_ORIGIN` is explicitly set.
 
 [Create the Render Blueprint](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fgegyl%2Fprocureflow)
 
 The Free service uses migrations at build time because paid pre-deploy commands are unavailable on that tier. The current migrations are additive. Future incompatible schema changes require a planned expand/contract migration, not a blind rollback of application code.
 
 ## Dedicated Neon database
+
+The connected deployment uses its own `procureflow-demo` project and `procureflow` database. Do not create a duplicate database when maintaining this deployment. Pooled and direct connection strings were independently verified before acceptance. Use the endpoint metadata to distinguish the two hostnames; a returned connection string may already be pooled, so never append a second `-pooler` suffix.
+
+For a separate deployment:
 
 Create a new Free project named `procureflow-demo`, preferably in AWS US East to match Render Virginia. Do not reuse commercial project databases. Use database `procureflow`, a dedicated database role and TLS-enabled connections. Set these **secret** Render environment values through the provider tools or dashboard:
 
@@ -53,3 +59,17 @@ Expired workspace cleanup runs when a new sandbox is created. There is no backgr
 Render Free can sleep when idle and need time to start on the next visit. Neon Free has compute, storage and transfer allowances. No paid upgrade or ongoing paid resource has been authorized for this deployment. If a provider requires a paid plan or billing setup, stop before accepting charges.
 
 Provider references: [Render Free](https://render.com/docs/free), [Blueprint specification](https://render.com/docs/blueprint-spec), [Default environment variables](https://render.com/docs/environment-variables), [Neon pricing](https://neon.com/pricing).
+
+## Verified public acceptance
+
+- /health returns 200
+- /ready returns 200
+- Desktop create-submit-approve-receive, exact $0.30 total and four events persist after reload
+- HTTPS cookie: HttpOnly, Secure, SameSite=Lax
+- Rejection feedback and copy into a new draft work online
+- Viewer sees no private drafts, including explicit DRAFT filter, and API denies writes
+- Second browser workspace is isolated; mobile layout has no horizontal overflow
+- Reset invalidates old resources and leaves the second visitor session intact
+- No uncaught JavaScript errors in either browser
+
+The dedicated application and database remain on Free plans. No commercial records are present. The online workflow uses fictional purchases, and expired visitor workspaces are cleaned on demand.
