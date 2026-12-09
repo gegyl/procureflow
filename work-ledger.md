@@ -28,3 +28,8 @@ Runtime configuration tests RED→GREEN for assigned HTTPS origin, secure cookie
 Render Blueprint, direct migration URL and account-connection-dependent deployment steps prepared; public online endpoint not yet created.
 
 Deployment review: changed continuous host/container health probes to process-only /health; /ready stays an explicit acceptance endpoint. Frequent provider database probes would otherwise defeat Neon idle suspension.
+
+## Hosted acceptance fixes
+
+The dedicated cloud database and web service were provisioned on Free plans after workspace confirmation. The first database-ready probe failed because an already pooled connection hostname had received a duplicate suffix; normalized direct and pooled connections were checked independently using SELECT 1 before updating private host configuration.
+Hosted browser acceptance exposed a role-switch response being discarded after navigation. A delayed-response browser regression failed first; session-scoped mutation epochs then fixed role switching and reset without weakening view-scoped request response guards. All52 rule/API/config tests and all10 desktop/mobile scenarios passed. Browser suites no longer silently reuse arbitrary preview servers with different quotas.

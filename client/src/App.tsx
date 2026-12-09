@@ -51,6 +51,7 @@ export default function App() {
     >(null),
     [reason, setReason] = useState("");
   const viewEpoch = useRef(0);
+  const sessionEpoch = useRef(0);
   const loadEpoch = useRef(0);
   const routeRef = useRef(route);
   const viewIdentity = `${route}|${session?.workspaceId}|${session?.actor.id}|${session?.generation}|${search}|${status}|${page}`;
@@ -73,6 +74,7 @@ export default function App() {
     }
   }, []);
   const acceptSession = (s: SessionDTO) => {
+    sessionEpoch.current++;
     viewEpoch.current++;
     loadEpoch.current++;
     setCsrf(s.csrfToken, s.generation);
@@ -87,6 +89,7 @@ export default function App() {
         : "Something went wrong. Please try again.",
     );
     if (e instanceof ApiError && e.status === 401) {
+      sessionEpoch.current++;
       viewEpoch.current++;
       loadEpoch.current++;
       setSession(null);
@@ -151,9 +154,15 @@ export default function App() {
       loadEpoch.current++;
     };
   }, [refresh, search]);
-  async function run(task: (current: () => boolean) => Promise<void>) {
-    const scope = viewEpoch.current;
-    const current = () => viewEpoch.current === scope;
+  async function run(
+    task: (current: () => boolean) => Promise<void>,
+    lifetime: "view" | "session" = "view",
+  ) {
+    // Role switches and resets affect the whole session and must survive a
+    // route change. Request mutations remain scoped to their originating view.
+    const epoch = lifetime === "session" ? sessionEpoch : viewEpoch;
+    const scope = epoch.current;
+    const current = () => epoch.current === scope;
     setBusy(true);
     setError("");
     try {
@@ -170,7 +179,7 @@ export default function App() {
       if (!current()) return;
       acceptSession(started);
       nav("/");
-    });
+    }, "session");
   }
   async function switchRole(role: Role) {
     await run(async (current) => {
@@ -178,7 +187,7 @@ export default function App() {
       if (!current()) return;
       acceptSession(changed);
       setNotice(`Now viewing as ${roleNames[role]}.`);
-    });
+    }, "session");
   }
   async function save(data: DraftInput) {
     await run(async (current) => {
@@ -641,7 +650,7 @@ export default function App() {
                       setPage(1);
                       nav("/");
                       setNotice("Your workspace has been reset.");
-                    })
+                    }, "session")
                   }
                 >
                   Reset workspace

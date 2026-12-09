@@ -176,3 +176,41 @@ test("a delayed old detail response cannot replace the current request", async (
     page.getByRole("heading", { name: old.title, exact: true }),
   ).toHaveCount(0);
 });
+
+test("role switching survives navigation while its response is delayed", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start demo", exact: true }).click();
+  await page
+    .getByRole("heading", { name: "Your workspace at a glance", exact: true })
+    .waitFor();
+  let release!: () => void;
+  let arrived!: () => void;
+  const waiting = new Promise<void>((r) => {
+    arrived = r;
+  });
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route("**/api/v1/demo/actor", async (route) => {
+    const response = await route.fetch();
+    arrived();
+    await gate;
+    await route.fulfill({ response });
+  });
+  await page.getByLabel("View as").selectOption("APPROVER");
+  await waiting;
+  await page.getByRole("button", { name: "All requests", exact: true }).click();
+  await page
+    .getByRole("heading", { name: "All requests", exact: true })
+    .waitFor();
+  release();
+  await expect(page.getByLabel("View as")).toHaveValue("APPROVER");
+  await page
+    .getByRole("button", { name: /Ergonomic chairs for design team/ })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Approve request", exact: true }),
+  ).toBeVisible();
+});

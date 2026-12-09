@@ -17,7 +17,7 @@ export default defineConfig({
     command: "npm run dev",
     env: { DEMO_START_LIMIT: "1000", DEMO_WRITE_LIMIT: "1000" },
     url: "http://localhost:4317/health",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === "true",
     timeout: 60000,
   },
   projects: [

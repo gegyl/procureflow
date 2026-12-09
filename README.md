@@ -67,7 +67,7 @@ npm run smoke:production
 
 `npm test` runs unit rules and HTTP integration tests against real PostgreSQL. Integration tests use a distinct `.data/test` cluster on port 55439, never the development database. They use independent HTTP requests/connections to exercise contention and a database trigger to force an activity-write failure and verify rollback. A local test process needs permission to create loopback sockets and PostgreSQL shared memory.
 
-The checked local revision passes 52 rule/API/configuration tests and eight browser scenarios. Production-built assets and the compiled API are also exercised by `smoke:production`. The first public GitHub Actions run passed; subsequent changes are checked on each push.
+The checked local revision passes 52 rule/API/configuration tests and ten browser scenarios. Production-built assets and the compiled API are also exercised by `smoke:production`. The first public GitHub Actions run passed; subsequent changes are checked on each push.
 
 Playwright covers complete workflows at 1440×1000 and 390×844, search, refresh persistence, role changes and reset. It records videos and screenshots in ignored `test-results/`. The current toolchain emits non-failing upstream warnings about Prisma/pg query queuing and Zod/Rollup annotations; their covered operations and build still pass. These tests prove the covered scenarios, not production readiness or universal device support. GitHub Actions runs type checking, lint, database tests, a production build and browser scenarios.
 
